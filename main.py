@@ -35,7 +35,7 @@ def G(b,w,k,t):
   x=m&-m;s=x.bit_length()-1;m^=x;g=(k>>s)&1
   for q in((0,1,2,3)if g else((0,1)if t==0 else(2,3))):
    y=S[s*4+q]
-   if y>=0 and not (o>>y)&1:r.append(s|(y<<5)|((W[t]>>y)&1 and not g)<<10)
+   if y>=0 and not (o>>y)&1:r.append(s|(y<<5)|((W[t]>>y)&(1-g))<<10)
  return r
 def D(b,w,k,t,m):
  f=m&31;y=(m>>5)&31;c=m>>11
@@ -45,16 +45,12 @@ def D(b,w,k,t,m):
  if((m>>10)&1)or(k>>f)&1:n|=B[y]
  return nb,nw,n
 def E(q,o,d,e):
- if e==2:
-  for x in d:
-   y=S[q*4+x]
-   if y<0 or (o>>y)&1:return 0
-  return 5
- if e==1:
-  for x in d:
-   y=S[q*4+x]
-   if y>=0 and not (o>>y)&1:return 10
- return 0
+ for x in d:
+  y=S[q*4+x]
+  if y<0 or(o>>y)&1:
+   if e==2:return 0
+  elif e==1:return 10
+ return 5 if e==2 else 0
 def V(b,w,k,t):
  o=b|w;s=0
  for u,g in ((b,1),(w,-1)):
@@ -100,7 +96,7 @@ def R(b,w,k,t,q,g):
  v=G(b,w,k,t)
  if not v:return 0
  if len(v)==1:return v[0]
- O[1]=8e3 if O[0]<5e6 else 4e3 if O[0]<7.5e6 else 2e3
+ O[1]=12e3 if O[0]<5e6 else 4e3 if O[0]<7.5e6 else 2e3
  N[0]=0
  o=sorted(v,key=lambda m:Z(m,-1,0),reverse=True)
  z=o[0];zs=-100001
@@ -119,24 +115,24 @@ def R(b,w,k,t,q,g):
  O[0]+=N[0]
  return z
 def F(l,m):
- f=P[m&31];y=P[(m>>5)&31];c=(m>>11).bit_count()
+ c=m>>11
  for s in l:
-  if s[:2]==f and s[-2:]==y and (len(s)-2)//2==max(1,c):return s
+  if s[:2]!=P[m&31] or s[-2:]!=P[(m>>5)&31]:continue
+  if not c:return s
+  q=0
+  for i in range(0,len(s)-2,2):
+   q|=B[(((ord(s[i+1])+ord(s[i+3]))//2-49)*4)+(((ord(s[i])+ord(s[i+2]))//2-97)>>1)]
+  if q==c:return s
  return l[0]
 h,p=os.environ["MAKEFUN_ENV_URL"].split("/")[2].split(":")
 c=C.HTTPConnection(h,int(p))
-def Q(a,b):
- c.request("POST",a,json.dumps(b))
- r=c.getresponse();return r.status,json.load(r)
+def Q(a,b):c.request("POST",a,json.dumps(b));r=c.getresponse();return r.status,json.load(r)
 while True:
  s,g=Q("/game",{})
  if g["status"]=="done":break
  while g["status"]=="your_move":
   z=g["position"].split();b=w=k=0
-  for i,ch in enumerate(z[0]):
-   if ch in"bB":b|=B[i]
-   elif ch in"wW":w|=B[i]
-   if ch in"BW":k|=B[i]
+  for i,ch in enumerate(z[0]):b|=B[i]*(ch in"bB");w|=B[i]*(ch in"wW");k|=B[i]*(ch in"BW")
   t=0 if z[1]=="b" else 1
   m=R(b,w,k,t,int(z[2]),g["plies"])
   s,g=Q("/move",{"game":g["game"],"move":F(g["legal_moves"],m)})

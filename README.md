@@ -13,14 +13,19 @@ chains as one move, crowning ends the move, kings step one square.
 
 - Bitboard move generation (32 dark squares), full capture chains.
 - Negamax + alpha-beta + capture quiescence, iterative deepening on a
-  **fixed node budget** (8,000 nodes/move, tapered by cumulative nodes so
-  a 24-game trial stays inside the 360 s clock).
-- Small transposition table (best move only), killer moves and a history
-  table for ordering; no clock, no unseeded randomness — the same position
-  always gets the same move, so replays match.
+  **fixed node budget** (12,000 nodes/move at first, tapered by cumulative
+  nodes — 4,000 then 2,000 — so a 24-game trial stays inside the 360 s
+  clock).
+- Small transposition table (best move only) for ordering; no clock, no
+  unseeded randomness — the same position always gets the same move, so
+  replays match.
 - Evaluation: material (man 100, king 185) + piece-square terms for men
-  and kings + promotion-path bonus + back-rank guard + a trade term that
-  grows as pieces come off.
+  and kings + a promotion-path (runaway) bonus.
+- The move sent to the server is matched to the searched move by the
+  **exact set of captured pieces** (recovered from the move string's
+  geometry), so two multi-jump routes that share start square, end
+  square and jump count but capture different pieces can never be
+  confused for each other.
 
 ## Rules as graded (kit RULES.txt)
 
